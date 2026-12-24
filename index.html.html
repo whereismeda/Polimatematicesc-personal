@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Polimatematicesc personal</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400&display=swap">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#676767;color:#efefef;font-family:"Roboto Mono",system-ui,sans-serif;font-weight:300}
+body{min-height:100vh;display:flex;flex-direction:column;align-items:center}
+main{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:32px 16px;text-align:center}
+.view{display:none;flex-direction:column;align-items:center;gap:28px;width:100%}
+.view.on{display:flex}
+.picker{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.sel{position:relative}
+.sel select{appearance:none;-webkit-appearance:none;background:#555555;color:#efefef;border:1px solid #666666;border-radius:999px;padding:14px 40px 14px 22px;font:inherit;font-size:16px;letter-spacing:.04em;cursor:pointer;transition:border-color .2s,box-shadow .2s;min-width:104px}
+.sel select:hover,.sel select:focus{border-color:#fff;outline:none;box-shadow:0 0 0 3px rgba(255,255,255,.08)}
+.sel select:invalid{color:#a9a9a9}
+.sel::after{content:"";position:absolute;right:20px;top:50%;width:7px;height:7px;border-right:1px solid #fff;border-bottom:1px solid #a9a9a9;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.sel option{background:#555555;color:#fff}
+.btn{background:transparent;color:#fff;border:1.5px solid #fff;border-radius:999px;padding:14px 44px;font:inherit;font-size:14px;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s,opacity .2s}
+.btn:hover:not(:disabled){background:#fff;color:#555555}
+.btn:disabled{opacity:.25;cursor:not-allowed}
+.btn.alt{color:#333333;border-color:#333333}
+.btn.alt:hover:not(:disabled){background:#333333;color:#fff}
+.btn[hidden]{display:none}
+h1{margin:0;font-weight:300;font-size:clamp(20px,3.4vw,30px);letter-spacing:.04em}
+.art{width:min(92vw,500px,calc((100vh - 300px)*5/7));min-width:240px;aspect-ratio:5/7;background:#fff;line-height:0}
+.art svg{width:100%;height:100%;display:block}
+footer{width:100%;padding:24px 16px;text-align:center;font-size:12px;letter-spacing:.04em;color:#a9a9a9;border-top:1px solid #676767}
+</style>
+</head>
+<body>
+<main>
+  <section class="view on" id="home">
+    <h1>Introduce-ți ziua de naștere!</h1>
+    <div class="picker">
+      <div class="sel"><select id="d" required aria-label="Zi"></select></div>
+      <div class="sel"><select id="m" required aria-label="Lună"></select></div>
+      <div class="sel"><select id="y" required aria-label="An"></select></div>
+    </div>
+    <button class="btn" id="go" disabled>Creează</button>
+  </section>
+  <section class="view" id="result">
+    <h1>Așa arată polimatematicescul tău!</h1>
+    <div class="art" id="art"></div>
+    <button class="btn alt" id="dl">Salvează</button>
+    <button class="btn" id="again">Iarăși</button>
+  </section>
+</main>
+<footer id="foot"></footer>
+<script>
+// ---- edit these two for the footer ----
+const COPYRIGHT_TEXT = "Meda Hanganu, UNArte";
+const YEAR_MADE = "2026";
+document.getElementById("foot").textContent = "\u00A9 " + YEAR_MADE + " " + COPYRIGHT_TEXT;
+
+const W = 500, H = 700;
+const MONTHS = ["Ianuarie","Februarie","Martie","Aprilie","Mai","Iunie","Iulie","August","Septembrie","Octombrie","Noiembrie","Decembrie"];
+const $ = id => document.getElementById(id);
+const dS = $("d"), mS = $("m"), yS = $("y"), go = $("go");
+
+// ---- date picker setup ----
+const opt = (v, t) => { const o = document.createElement("option"); o.value = v; o.textContent = t; return o; };
+const ph = (s, t) => { const o = opt("", t); o.disabled = true; o.selected = true; o.hidden = true; s.appendChild(o); };
+ph(dS, "Zi"); ph(mS, "Lună"); ph(yS, "An");
+MONTHS.forEach((n, i) => mS.appendChild(opt(i, n)));
+const thisYear = new Date().getFullYear();
+for (let y = thisYear; y >= 1900; y--) yS.appendChild(opt(y, y));
+
+function fillDays() {
+  const keep = dS.value;
+  const y = yS.value ? +yS.value : 2000, m = mS.value !== "" ? +mS.value : 0;
+  const n = new Date(y, m + 1, 0).getDate();
+  dS.length = 1;
+  for (let i = 1; i <= n; i++) dS.appendChild(opt(i, i));
+  if (keep && +keep <= n) dS.value = keep; else dS.selectedIndex = 0;
+}
+fillDays();
+function check() { go.disabled = !(dS.value && mS.value !== "" && yS.value); }
+[mS, yS].forEach(s => s.addEventListener("change", () => { fillDays(); check(); }));
+dS.addEventListener("change", check);
+
+// ---- composition generators ----
+const FN = {
+  a: x => 1 / x * (1 - 1 / (x * x + 3 * x + 2)),
+  b: x => Math.sin(x),
+  c: x => Math.log2(x * x + x) * Math.tan(x) * Math.sin(x),
+  d: x => x - Math.tan(x)
+};
+const f2 = n => n.toFixed(2);
+
+function circles(f, A, B) {
+  const xMin = -2, xMax = 12, yLimit = 8, N = 700; let s = "";
+  for (let i = 0; i < N; i++) {
+    const x = xMin + (xMax - xMin) * i / (N - 80), y = f(x);
+    if (!isFinite(y) || Math.abs(y) > yLimit) continue;
+    const cx = (x - xMin) / (xMax - xMin) * (W - 40) + 20, cy = H / 2 - (y / yLimit) * (H / 2 - 20);
+    const r = A + B * Math.abs(y) / yLimit; if (r <= 0) continue;
+    s += `<circle cx="${f2(cx)}" cy="${f2(cy)}" r="${f2(r)}"/>`;
+  }
+  return s;
+}
+function ellipses(f, A, B) {
+  const xMin = -2, xMax = 2, yLimit = 10, N = 700, RATIO = 5 / 2, TILT = 30; let s = "";
+  for (let i = 0; i < N; i++) {
+    const x = xMin + (xMax - xMin) * i / (N - 1), y = f(x);
+    if (!isFinite(y) || Math.abs(y) > yLimit) continue;
+    const cx = (x - xMin) / (xMax - xMin) * (W - 40) + 20, cy = H / 2 - (y / yLimit) * (H / 2 - 20);
+    const rx = A + B * Math.abs(y) / yLimit; if (rx <= 0) continue;
+    s += `<ellipse cx="${f2(cx)}" cy="${f2(cy)}" rx="${f2(rx)}" ry="${f2(rx / RATIO)}" transform="rotate(${TILT} ${f2(cx)} ${f2(cy)})"/>`;
+  }
+  return s;
+}
+function squares(f, A, B) {
+  const xMin = -2, xMax = 8, yLimit = 8, N = 700, ROT = 30; let s = "";
+  for (let i = 0; i < N; i++) {
+    const x = xMin + (xMax - xMin) * i / (N - 80), y = f(x);
+    if (!isFinite(y) || Math.abs(y) > yLimit) continue;
+    const cx = (x - xMin) / (xMax - xMin) * (W - 40) + 20, cy = H / 2 - (y / yLimit) * (H / 2 - 20);
+    const r = A + B * Math.abs(y) / yLimit; if (r <= 0) continue;
+    s += `<rect x="${f2(cx - r)}" y="${f2(cy - r)}" width="${f2(2 * r)}" height="${f2(2 * r)}" transform="rotate(${ROT} ${f2(cx)} ${f2(cy)})"/>`;
+  }
+  return s;
+}
+function rhombi(f, A, B) {
+  const xMin = -8, xMax = 8, yLimit = 8, N = 700, ANGLE = 45, ROT = 45; let s = "";
+  const K = Math.tan((ANGLE / 2) * Math.PI / 180);
+  for (let i = 0; i < N; i++) {
+    const x = xMin + (xMax - xMin) * i / (N - 80), y = f(x);
+    if (!isFinite(y) || Math.abs(y) > yLimit) continue;
+    const cx = (x - xMin) / (xMax - xMin) * (W - 40) + 20, cy = H / 2 - (y / yLimit) * (H / 2 - 20);
+    const r = A + B * Math.abs(y) / yLimit; if (r <= 0) continue;
+    const a = r, b = r * K;
+    const pts = [[cx - a, cy], [cx, cy - b], [cx + a, cy], [cx, cy + b]].map(p => f2(p[0]) + "," + f2(p[1])).join(" ");
+    s += `<polygon points="${pts}" transform="rotate(${ROT} ${f2(cx)} ${f2(cy)})"/>`;
+  }
+  return s;
+}
+
+function compose(day, month, year) {
+  const even = year % 2 === 0, early = month <= 6; // Jan-Jul = months 0..6
+  const f = early ? (even ? FN.a : FN.b) : (even ? FN.c : FN.d);
+  const A = Math.floor(day / 10) * 10;  // first digit x 10
+  const B = (day % 10) * 100;           // second digit x 100
+  const body = even ? circles(f, A, B) + ellipses(f, A, B) : squares(f, A, B) + rhombi(f, A, B);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">` +
+    `<rect width="${W}" height="${H}" fill="#fff"/><g fill="none" stroke="#000" stroke-width="0.25">${body}</g></svg>`;
+}
+
+// ---- views ----
+function show(v) {
+  $("home").classList.toggle("on", v === "home");
+  $("result").classList.toggle("on", v === "result");
+  window.scrollTo(0, 0);
+}
+go.addEventListener("click", () => {
+  $("art").innerHTML = compose(+dS.value, +mS.value, +yS.value);
+  show("result");
+});
+$("again").addEventListener("click", () => location.reload());
+// ---- JPG download (needs the downloads capability; hidden if unavailable) ----
+let dlApi = null;
+if (window.claude && claude.use) {
+  claude.use("downloads").then(d => { if (d) dlApi = d; }).catch(() => {});
+}
+$("dl").addEventListener("click", () => {
+  const svg = $("art").innerHTML;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = 2000; c.height = 2800; // 5:7
+    const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    c.toBlob(b => {
+      if (!b) return;
+      const name = "composition-" + yS.value + "-" + String(+mS.value + 1).padStart(2, "0") + "-" + String(dS.value).padStart(2, "0") + ".jpg";
+      if (dlApi) { dlApi.save({ filename: name, data: b }).catch(() => {}); return; }
+      // standard browser download (used when the page is hosted on your own site)
+      const url = URL.createObjectURL(b);
+      const a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, "image/jpeg", 0.95);
+  };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+});
+
+
+</script>
+</body>
+</html>
